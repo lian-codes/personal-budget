@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="author" content="Maria Julian">
+        <meta name="description" content="This page contains website for personal budget and expense tracking.">
+
+        <title>Personal Budget Tracker</title>
+        <link rel="icon" href="/icon.png" type="image/x-icon">
+        <link rel="stylesheet" href="/style.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    </head>
+
+    <body>
+        <header class="site-header">
+          <div class="header-inner">
+            <h1>Personal Budget Tracker</h1>
+            <div class="header-period" aria-label="Current budget period">
+              <span class="period-dot" aria-hidden="true"></span>
+              <span class="current-period">December 2026</span>
+            </div>
+          </div>
+        </header>
+
+        <main> 
+          <!-- FINANCIAL SUMMARY SECTION -->
+          <section class="financial-summary" aria-label="Financial Summary">
+            <div class="section-header">
+              <h2>Financial Summary</h2>
+              <p class="section-subtitle">Overview of total savings, monthly income, credit, and unassigned funds</p>
+            </div>
+
+            <ul class="summary-grid">
+              <li class="card summary-box summary-box--saving">
+                <span class="box-label">Saving (all-time)</span>
+                <span class="box-value"><span class="currency">Rp.</span> 500.000.000</span>
+              </li>
+              <li class="card summary-box summary-box--income">
+                <span class="box-label">Income (current month)</span>
+                <span class="box-value"><span class="currency">Rp.</span> 50.000.000</span>
+              </li>
+              <li class="card summary-box summary-box--credit">
+                <span class="box-label">Credit (from previous month)</span>
+                <span class="box-value"><span class="currency">Rp.</span> 2.000.000</span>
+              </li>
+              <li class="card summary-box summary-box--highlight">
+                <span class="box-label">Money to assign</span>
+                <span class="box-value"><span class="currency">Rp.</span> 52.000.000</span>
+              </li>
+            </ul>
+
+            <div class="planning-alert">
+              <p><strong>Planning alert:</strong> You have not assigned any money to your budget</p>
+            </div>
+          </section>
+
+          <!-- CATEGORY BREAKDOWN SECTION -->
+          <section class="category-breakdown" aria-label="Envelope breakdown by category">
+            <div class="section-header">
+              <div>
+                <h2>Category Breakdown</h2>
+                <p class="section-subtitle">Envelope share within Bills, Expense, and Savings</p>
+              </div>
+            </div>
+
+            <div class="breakdown-grid">
+              <!-- 1. BILLS PIE CARD -->
+              <article class="card pie-card pie-card--bills">
+                <div class="pie-card__top">
+                  <h3>Bills</h3>
+                  <strong class="pie-card__total"><span class="currency">Rp</span> 15.000.000</strong>
+                </div>
+
+                <div class="pie-visual">
+                  <!-- Rent 60% (0-60%), Electricity 25% (60-85%), Internet 15% (85-100%) -->
+                  <div
+                    class="pie-chart"
+                    role="img"
+                    aria-label="Bills envelope breakdown: Rent 60%, Electricity 25%, Internet 15%"
+                    style="--chart-gradient: conic-gradient(var(--bills-e1) 0% 60%, var(--bills-e2) 60% 85%, var(--bills-e3) 85% 100%);"
+                  >
+                    <div class="pie-hole"></div>
+                  </div>
+
+                  <ul class="pie-legend">
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--bills-e1);"></span>
+                      <span class="legend-name">Rent</span>
+                      <span class="legend-pct">60%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--bills-e2);"></span>
+                      <span class="legend-name">Electricity</span>
+                      <span class="legend-pct">25%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--bills-e3);"></span>
+                      <span class="legend-name">Internet</span>
+                      <span class="legend-pct">15%</span>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <!-- 2. EXPENSE PIE CARD -->
+              <article class="card pie-card pie-card--expense">
+                <div class="pie-card__top">
+                  <h3>Expense</h3>
+                  <strong class="pie-card__total"><span class="currency">Rp</span> 22.000.000</strong>
+                </div>
+
+                <div class="pie-visual">
+                  <!-- Food 45% (0-45%), Transport 30% (45-75%), Shopping 25% (75-100%) -->
+                  <div
+                    class="pie-chart"
+                    role="img"
+                    aria-label="Expense envelope breakdown: Food 45%, Transport 30%, Shopping 25%"
+                    style="--chart-gradient: conic-gradient(var(--expense-e1) 0% 45%, var(--expense-e2) 45% 75%, var(--expense-e3) 75% 100%);"
+                  >
+                    <div class="pie-hole"></div>
+                  </div>
+
+                  <ul class="pie-legend">
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--expense-e1);"></span>
+                      <span class="legend-name">Food</span>
+                      <span class="legend-pct">45%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--expense-e2);"></span>
+                      <span class="legend-name">Transport</span>
+                      <span class="legend-pct">30%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--expense-e3);"></span>
+                      <span class="legend-name">Shopping</span>
+                      <span class="legend-pct">25%</span>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <!-- 3. SAVINGS PIE CARD -->
+              <article class="card pie-card pie-card--savings">
+                <div class="pie-card__top">
+                  <h3>Savings</h3>
+                  <strong class="pie-card__total"><span class="currency">Rp</span> 500.000.000</strong>
+                </div>
+
+                <div class="pie-visual">
+                  <!-- Emergency 55% (0-55%), Investments 30% (55-85%), Travel 15% (85-100%) -->
+                  <div
+                    class="pie-chart"
+                    role="img"
+                    aria-label="Savings envelope breakdown: Emergency 55%, Investments 30%, Travel 15%"
+                    style="--chart-gradient: conic-gradient(var(--savings-e1) 0% 55%, var(--savings-e2) 55% 85%, var(--savings-e3) 85% 100%);"
+                  >
+                    <div class="pie-hole"></div>
+                  </div>
+
+                  <ul class="pie-legend">
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--savings-e1);"></span>
+                      <span class="legend-name">Emergency</span>
+                      <span class="legend-pct">55%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--savings-e2);"></span>
+                      <span class="legend-name">Investments</span>
+                      <span class="legend-pct">30%</span>
+                    </li>
+                    <li class="legend-item">
+                      <span class="legend-swatch" style="background: var(--savings-e3);"></span>
+                      <span class="legend-name">Travel</span>
+                      <span class="legend-pct">15%</span>
+                    </li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- EXPENSES CONTAINER SECTION -->
+          <section class="transactions-container" aria-label="Transactions">
+            <div class="section-header">
+              <div>
+                <h2>Transactions</h2>
+                <p class="section-subtitle">Log spending and track envelope deductions</p>
+              </div>
+            </div>
+
+            <!-- Spending Input Form -->
+            <form class="expense-form" action="#" method="post">
+              <!-- Date -->
+              <div class="form-group">
+                <label for="expense-date">Date</label>
+                <input type="date" id="expense-date" name="date" value="2026-12-04" required>
+              </div>
+              
+              <!-- Category -->
+              <div class="form-group">
+                <label for="expense-category">Category</label>
+                <select id="expense-category" name="category" required>
+                  <option value="Income" selected>Income</option>
+                  <option value="Savings">Savings</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Transactions">Transactions</option>
+                </select>
+              </div>
+
+              <!-- Envelope -->
+              <div class="form-group">
+                <label for="expense-envelope">Envelope</label>
+                <select id="expense-envelope" name="envelope" required>
+                    <option value="" disabled>Select envelope</option>
+                    <option value="Groceries" selected>Groceries</option>
+                    <option value="Dining">Dining</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Snacks">Snacks</option>
+                    <option value="Household">Household</option>
+                    <option value="Grooming">Grooming</option>
+                    <option value="Pet">Pet</option>
+                    <option value="Other">Other</option>
+                    
+                    <option value="Power">Power</option>
+                    <option value="Medical">Medical</option>
+                    <option value="Telecom">Telecom</option>
+                    <option value="Installment">Installment</option>
+                    <option value="Water">Water</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="expense-description">Description</label>
+                <input type="text" id="expense-description" name="description" placeholder="e.g. Coffee" maxlength="120">
+              </div>
+
+              <div class="form-group">
+                <label for="expense-amount">Amount</label>
+                <div class="input-currency-wrapper">
+                  <span class="input-prefix">Rp</span>
+                  <input type="number" id="expense-amount" name="amount" placeholder="100000" min="0" step="1000" required>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-submit">+ Add Spending</button>
+            </form>
+
+            <!-- Transactions Table -->
+            <div class="table-wrapper">
+              <table class="transactions-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Envelope</th>
+                    <th>Description</th>
+                    <th class="text-right">Amount</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr>
+                    <td class="cell-date">2026-12-04</td>
+                    <td><span class="badge badge--expense">Expense</span></td>
+                    <td><span class="envelope-tag">Groceries</span></td>
+                    <td class="cell-description">Coffee</td>
+                    <td class="cell-amount text-right"><span class="currency">Rp</span> 30.000</td>
+                    <td class="cell-actions">
+                        <button type="button" class="btn-action btn-edit">Edit</button>
+                        <button type="button" class="btn-action btn-delete">Delete</button>
+                    </td>
+                  </tr>
+                </tbody>                                
+              </table>
+            </div>
+          </section>
+
+        </main>
+    </body>
+</html>
