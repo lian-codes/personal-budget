@@ -183,6 +183,70 @@
             </div>
           </section>
 
+          <!-- ENVELOPES SECTION -->
+          <section class="envelopes-section" aria-label="Envelopes">
+            <div class="section-header">
+              <div>
+                <h2>Envelopes</h2>
+                <p class="section-subtitle">Set envelope limits, track balances, and add, update, or remove envelopes</p>
+              </div>
+            </div>
+
+            <form class="data-form envelope-form" action="#" method="post">
+              <div class="form-group">
+                <label for="envelope-category">Category</label>
+                <select id="envelope-category" name="category" required>
+                  <option value="Bills" selected>Bills</option>
+                  <option value="Expense">Expense</option>
+                  <option value="Savings">Savings</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="envelope-name">Envelope Name</label>
+                <input type="text" id="envelope-name" name="name" placeholder="e.g. Groceries" maxlength="60" required>
+              </div>
+
+              <div class="form-group">
+                <label for="envelope-limit">Limit</label>
+                <div class="input-currency-wrapper">
+                  <span class="input-prefix">Rp</span>
+                  <input type="number" id="envelope-limit" name="limit" placeholder="1500000" min="0" step="1000" required>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-submit">+ Save Envelope</button>
+            </form>
+
+            <div class="table-wrapper">
+              <table class="data-table envelopes-table">
+                <thead>
+                  <tr>
+                    <th>Envelope</th>
+                    <th>Category</th>
+                    <th>Limit</th>
+                    <th>Used</th>
+                    <th>Remaining</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="envelope-tag">Groceries</span></td>
+                    <td><span class="badge badge--expense">Expense</span></td>
+                    <td class="cell-amount"><span class="currency">Rp</span> 2.000.000</td>
+                    <td class="cell-amount"><span class="currency">Rp</span> 30.000</td>
+                    <td class="cell-amount"><span class="currency">Rp</span> 1.970.000</td>
+                    <td class="cell-actions">
+                      <button type="button" class="btn-action btn-edit">Edit</button>
+                      <button type="button" class="btn-action btn-delete">Delete</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
           <!-- EXPENSES CONTAINER SECTION -->
           <section class="transactions-container" aria-label="Transactions">
             <div class="section-header">
@@ -258,7 +322,7 @@
                     <th>Category</th>
                     <th>Envelope</th>
                     <th>Description</th>
-                    <th class="text-right">Amount</th>
+                    <th>Amount</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -269,7 +333,7 @@
                     <td><span class="badge badge--expense">Expense</span></td>
                     <td><span class="envelope-tag">Groceries</span></td>
                     <td class="cell-description">Coffee</td>
-                    <td class="cell-amount text-right"><span class="currency">Rp</span> 30.000</td>
+                    <td class="cell-amount"><span class="currency">Rp</span> 30.000</td>
                     <td class="cell-actions">
                         <button type="button" class="btn-action btn-edit">Edit</button>
                         <button type="button" class="btn-action btn-delete">Delete</button>

@@ -178,7 +178,7 @@ main {
 /* Styles the main application title in monospace */
 h1 {
   margin: 0;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -.025em;
@@ -486,21 +486,13 @@ h1 {
 
 
 /* ==========================================================================
-   5. EXPENSES SECTION (FORM & TABLE)
+   5. SHARED FORMS & TABLES (ENVELOPES & TRANSACTIONS)
    ========================================================================== */
 
-/* Sets rose-to-orange accent bar and container spacing for Transactions */
-.transactions-container {
-  --bar-bg: linear-gradient(180deg, var(--expense-e1) 0%, var(--expense-e2) 100%);
-  --bar-shadow: 0 2px 8px rgba(225, 29, 72, .28);
-  padding: 1.5rem;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
-}
-
-/* 6-column desktop layout for the spending entry form */
-.expense-form {
+/* Shared container card styling for form + table section panels */
+.expense-form,
+.envelope-form {
   display: grid;
-  grid-template-columns: 1fr .95fr 1fr 1.45fr 1.15fr auto;
   gap: .8rem;
   align-items: end;
   padding: 1.125rem;
@@ -526,8 +518,11 @@ h1 {
   letter-spacing: .01em;
 }
 
-/* Shared styling for text/date/number inputs and select dropdowns */
-.expense-form input, .expense-form select {
+/* Shared styling for inputs and select dropdowns across forms */
+.expense-form input,
+.expense-form select,
+.envelope-form input,
+.envelope-form select {
   width: 100%;
   height: 40px;
   padding: 0 .75rem;
@@ -543,33 +538,38 @@ h1 {
 }
 
 /* Styles input placeholder text */
-.expense-form input::placeholder {
+.expense-form input::placeholder,
+.envelope-form input::placeholder {
   color: var(--currency);
   font-weight: 400;
 }
 
 /* Highlights focused form controls with indigo border and ring */
-.expense-form input:focus, .expense-form select:focus {
+.expense-form input:focus,
+.expense-form select:focus,
+.envelope-form input:focus,
+.envelope-form select:focus {
   border-color: var(--indigo);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
 }
 
 /* Removes default select appearance and reserves right space */
-.expense-form select {
+.expense-form select,
+.envelope-form select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 2.35rem;
   cursor: pointer;
 }
 
-/* Positions the currency prefix over the amount input */
+/* Positions the currency prefix over the amount/limit input */
 .input-currency-wrapper {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-/* Places "Rp" inside the left edge of the amount field without blocking clicks */
+/* Places "Rp" inside the left edge of currency inputs without blocking clicks */
 .input-prefix {
   position: absolute;
   left: .75rem;
@@ -585,7 +585,7 @@ h1 {
   font-weight: 600;
 }
 
-/* Primary submit button for adding a transaction */
+/* Primary submit button for adding/updating items */
 .btn-submit {
   height: 40px;
   padding: 0 1.15rem;
@@ -614,17 +614,17 @@ h1 {
   transform: translateY(0);
 }
 
-/* Enables horizontal scrolling on narrow screens around the ledger table */
+/* Enables horizontal scrolling on narrow screens around tables */
 .table-wrapper {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
-/* Fixed-layout transaction table with minimum width for clean columns */
-.transactions-table {
+/* Shared table layout and typography for envelopes and transactions */
+.transactions-table,
+.envelopes-table {
   width: 100%;
-  min-width: 780px;
   border-collapse: collapse;
   table-layout: fixed;
   text-align: left;
@@ -632,13 +632,15 @@ h1 {
 }
 
 /* Table header bar styling */
-.transactions-table thead {
+.transactions-table thead,
+.envelopes-table thead {
   background: var(--subtle);
   border-bottom: 1px solid var(--border);
 }
 
 /* Column header labels */
-.transactions-table th {
+.transactions-table th,
+.envelopes-table th {
   padding: .75rem 1rem;
   font-size: .72rem;
   font-weight: 700;
@@ -648,38 +650,31 @@ h1 {
   white-space: nowrap;
 }
 
-/* Column width distribution across the 6 table columns */
-.transactions-table th:nth-child(1) { width: 14%; }
-.transactions-table th:nth-child(2) { width: 14%; }
-.transactions-table th:nth-child(3) { width: 15%; }
-.transactions-table th:nth-child(4) { width: 24%; }
-.transactions-table th:nth-child(5) { width: 17%; }
-.transactions-table th:nth-child(6) { width: 16%; }
-
 /* Standard table body cell spacing and dividers */
-.transactions-table td {
+.transactions-table td,
+.envelopes-table td {
   padding: .9rem 1rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }
 
 /* Removes bottom border on final row */
-.transactions-table tbody tr:last-child td {
+.transactions-table tbody tr:last-child td,
+.envelopes-table tbody tr:last-child td {
   border-bottom: none;
 }
 
 /* Subtle hover highlight for table rows */
-.transactions-table tbody tr:hover {
-  background: var(--subtle);
-}
-
-/* Right-aligns amount column header and cells */
-.transactions-table th.text-right, .transactions-table td.text-right {
-  text-align: right;
+.transactions-table tbody tr:hover,
+.envelopes-table tbody tr:hover {
+  background: var(--indigo-e1, #eef2ff);
 }
 
 /* Centers action buttons in the last column */
-.transactions-table th:last-child, .transactions-table td:last-child {
+.transactions-table th:last-child,
+.transactions-table td:last-child,
+.envelopes-table th:last-child,
+.envelopes-table td:last-child {
   text-align: center;
   white-space: nowrap;
 }
@@ -699,7 +694,7 @@ h1 {
   white-space: nowrap;
 }
 
-/* Pill badge for category names in the table */
+/* Pill badge for category names in tables */
 .badge {
   display: inline-block;
   padding: .25rem .65rem;
@@ -775,10 +770,66 @@ h1 {
 
 
 /* ==========================================================================
-   6. RESPONSIVE BREAKPOINTS
+   6. SECTION-SPECIFIC LAYOUTS (ENVELOPES & TRANSACTIONS)
    ========================================================================== */
 
-/* Switches form to 3 columns and full-width submit button below 980px */
+/* Sets distinct indigo-to-sky accent bar for Envelopes */
+.envelopes-section {
+  --bar-bg: linear-gradient(180deg, var(--indigo) 0%, var(--bills-e2) 100%);
+  --bar-shadow: 0 2px 8px rgba(79, 70, 229, .28);
+}
+
+/* 4-column desktop grid for adding/updating an envelope */
+.envelope-form {
+  grid-template-columns: 1fr 1.4fr 1.2fr auto;
+}
+
+/* Minimum width and column widths for the 6-column Envelopes table */
+.envelopes-table {
+  min-width: 720px;
+}
+
+.envelopes-table th:nth-child(1) { width: 18%; }
+.envelopes-table th:nth-child(2) { width: 15%; }
+.envelopes-table th:nth-child(3) { width: 17%; }
+.envelopes-table th:nth-child(4) { width: 17%; }
+.envelopes-table th:nth-child(5) { width: 17%; }
+.envelopes-table th:nth-child(6) { width: 16%; }
+
+/* Sets rose-to-orange accent bar and card frame for Transactions */
+.transactions-container {
+  --bar-bg: linear-gradient(180deg, var(--expense-e1) 0%, var(--expense-e2) 100%);
+  --bar-shadow: 0 2px 8px rgba(225, 29, 72, .28);
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+}
+
+/* 6-column desktop layout for the transaction entry form */
+.expense-form {
+  grid-template-columns: 1fr .95fr 1fr 1.45fr 1.15fr auto;
+}
+
+/* Minimum width and column widths for the 6-column Transactions table */
+.transactions-table {
+  min-width: 780px;
+}
+
+.transactions-table th:nth-child(1) { width: 14%; }
+.transactions-table th:nth-child(2) { width: 14%; }
+.transactions-table th:nth-child(3) { width: 15%; }
+.transactions-table th:nth-child(4) { width: 24%; }
+.transactions-table th:nth-child(5) { width: 17%; }
+.transactions-table th:nth-child(6) { width: 16%; }
+
+
+/* ==========================================================================
+   7. RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+/* Switches transaction form to 3 columns and full-width submit below 980px */
 @media (max-width: 980px) {
   .expense-form { grid-template-columns: repeat(3, 1fr); }
   .btn-submit { grid-column: 1 / -1; width: 100%; }
@@ -789,7 +840,13 @@ h1 {
   .breakdown-grid { grid-template-columns: 1fr; }
 }
 
-/* Compacts padding, 2-column form, and header sizing below 600px */
+/* Switches envelope form to 2 columns with full-width submit below 768px */
+@media (max-width: 768px) {
+  .envelope-form { grid-template-columns: 1fr 1fr; }
+  .envelope-form .btn-submit { grid-column: 1 / -1; width: 100%; }
+}
+
+/* Compacts padding, 2-column transaction form, and header sizing below 600px */
 @media (max-width: 600px) {
   .transactions-container { padding: 1.1rem; border-radius: 14px; }
   .expense-form { grid-template-columns: repeat(2, 1fr); }
@@ -798,9 +855,10 @@ h1 {
   .header-period { padding: .35rem .7rem; font-size: .75rem; }
 }
 
-/* Stacks form fields into 1 column below 480px */
+/* Stacks both forms into a single column below 480px */
 @media (max-width: 480px) {
-  .expense-form { grid-template-columns: 1fr; }
+  .expense-form,
+  .envelope-form { grid-template-columns: 1fr; }
 }
 
 /* Stacks chart above legend on very small screens below 420px */
