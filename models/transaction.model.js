@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { Envelope } from './envelope.model.js';
 
 const transactionSchema = new mongoose.Schema({
     date: {
@@ -14,16 +15,26 @@ const transactionSchema = new mongoose.Schema({
         }
     }, 
 
-    category: {
-        type: String,
-        enum: ['Income', 'Savings', 'Bills', 'Transactions'],
-        required: [true, 'Transaction category is required'],
-    },
-
-    // TO BE CONTINUED: Add more fields for the transaction model as needed, such as amount, description, etc.
     envelope: {
-        type: String,
-        required: [true, 'Transaction envelope is required'],
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Envelope',
+        required: [true, 'Envelope is required'],
+        validate: {
+            validator: async function (value) {
+                // Check if the provided ObjectId is valid and exists in the Envelope collection
+               if (!mongoose.Types.ObjectId.isValid(value)) {
+                   return false; // Invalid ObjectId format
+               }
+
+               // Check if the envelope exists in the database
+               const envelopeModel = mongoose.model('Envelope');
+
+               // Use the exists method to check if the envelope exists
+               const envelopeExists = await envelopeModel.exists({ _id: value });
+               return envelopeExists;
+            },
+            message: 'Invalid envelope ID'
+        }
     },
 
     description: {

@@ -1,7 +1,10 @@
 import express from 'express';
-import connectDB from './config/db.js';
+import connectDB from './database/mongodb.js';
+import cors from 'cors'; // Import the CORS middleware
 
 // Routers
+
+const app = express();
 
 
 // Middlewares
@@ -9,7 +12,7 @@ app.use(cors()); // allows requests from frontend
 app.use(express.json()); // translates incoming JSON requests into JavaScript objects
 
 
-const app = express();
+
 const PORT = 3000;
 
 app.listen(PORT, async () => {

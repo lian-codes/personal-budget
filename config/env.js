@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 
-config({ path: `.env.${process.env.NODE_ENV}.local` });
+const env = process.env.NODE_ENV || "development";
+config({ path: `.env.${env}.local` });
 
 export const {
     NODE_ENV,
