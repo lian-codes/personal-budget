@@ -3,6 +3,7 @@ import connectDB from './database/mongodb.js';
 import cors from 'cors'; // Import the CORS middleware
 
 // Routers
+import envRouter from './router/envelope.router.js';
 
 const app = express();
 
@@ -25,5 +26,8 @@ app.listen(PORT, async () => {
 app.get('/', (req, res) => {
     res.send('Hello all!');
 });
+
+
+app.use('/envelope', envRouter);
 
 // npm --prefix D:\Code run dev

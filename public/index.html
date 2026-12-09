@@ -7,8 +7,8 @@
         <meta name="description" content="This page contains website for personal budget and expense tracking.">
 
         <title>Personal Budget Tracker</title>
-        <link rel="icon" href="/icon.png" type="image/x-icon">
-        <link rel="stylesheet" href="/style.css">
+        <link rel="icon" href="icon.png" type="image/x-icon">
+        <link rel="stylesheet" href="style.css">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -18,9 +18,26 @@
         <header class="site-header">
           <div class="header-inner">
             <h1>Personal Budget Tracker</h1>
-            <div class="header-period" aria-label="Current budget period">
-              <span class="period-dot" aria-hidden="true"></span>
-              <span class="current-period">December 2026</span>
+
+            <div class="header-period-wrap">
+              <button
+                type="button"
+                class="header-period"
+                id="period-btn"
+                aria-label="Select budget period"
+              >
+                <span class="period-dot" aria-hidden="true"></span>
+                <span class="current-period" id="current-period">December 2026</span>
+              </button>
+
+              <input
+                type="month"
+                id="period-input"
+                class="period-input"
+                name="period-input"
+                value="2026-12"
+                aria-label="Select budget period"
+              />
             </div>
           </div>
         </header>
@@ -63,7 +80,7 @@
               <div>
                 <h2>Category Breakdown</h2>
                 <p class="section-subtitle">Envelope share within Bills, Expense, and Savings</p>
-              </div>
+              </div> 
             </div>
 
             <div class="breakdown-grid">
@@ -197,8 +214,9 @@
                 <label for="envelope-category">Category</label>
                 <select id="envelope-category" name="category" required>
                   <option value="Bills" selected>Bills</option>
-                  <option value="Expense">Expense</option>
+                  <option value="Expenses">Expense</option>
                   <option value="Savings">Savings</option>
+                  <option value="Income">Income</option>
                 </select>
               </div>
 
@@ -231,8 +249,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td><span class="envelope-tag">Groceries</span></td>
+                  <tr data-env-id="2026-12-EXPENSES-GROCERIES">
+                    <td>Groceries</td>
                     <td><span class="badge badge--expense">Expense</span></td>
                     <td class="cell-amount"><span class="currency">Rp</span> 2.000.000</td>
                     <td class="cell-amount"><span class="currency">Rp</span> 30.000</td>
@@ -248,7 +266,7 @@
           </section>
 
           <!-- EXPENSES CONTAINER SECTION -->
-          <section class="transactions-container" aria-label="Transactions">
+          <section class="card transactions-container" aria-label="Transactions">
             <div class="section-header">
               <div>
                 <h2>Transactions</h2>
@@ -331,7 +349,7 @@
                   <tr>
                     <td class="cell-date">2026-12-04</td>
                     <td><span class="badge badge--expense">Expense</span></td>
-                    <td><span class="envelope-tag">Groceries</span></td>
+                    <td>Groceries</td>
                     <td class="cell-description">Coffee</td>
                     <td class="cell-amount"><span class="currency">Rp</span> 30.000</td>
                     <td class="cell-actions">
@@ -345,5 +363,7 @@
           </section>
 
         </main>
+        <script src="./index.js" defer></script>
     </body>
+    
 </html>

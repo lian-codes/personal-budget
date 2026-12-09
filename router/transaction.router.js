@@ -7,13 +7,19 @@ transactionsRouter.get('/', (req, res) => {
     res.send('Get all transactions');
 });
 
+// GET by monthYear : show all transactions in monthYear
+transactionsRouter.get('/:monthYear', (req, res) => {
+    res.send('Get all transactions');
+});
+
 // POST : create a new expense
-transactionsRouter.post('/', (req, res) => {
+transactionsRouter.post('/:monthYear', (req, res) => {
+    // req.query.body/property
     res.send('Create a new expense');
 });
 
 // PUT : update an expense
-transactionsRouter.put('/:id', (req, res) => {
+transactionsRouter.put('/monthYear/:id', (req, res) => {
     res.send(`Update expense with id ${req.params.id}`);
 });
 

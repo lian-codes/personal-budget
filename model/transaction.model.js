@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import { Envelope } from './envelope.model.js';
 
 const transactionSchema = new mongoose.Schema({
+  /*   trxId: {
+        t
+    }, */
+
     date: {
         type: Date,
         default: Date.now,

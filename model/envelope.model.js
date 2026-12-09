@@ -1,6 +1,11 @@
 import mongoose from "mongoose";
 
 const envelopeSchema = new mongoose.Schema({
+    envId:{
+        type: String,
+        required: [true, "Invalid envId"],
+        unique: true
+    },
     envelope: {
         type: String,
         required: [true, "Envelope name is required"],
@@ -10,7 +15,7 @@ const envelopeSchema = new mongoose.Schema({
         type: String,
         required: [true, "Category is required"],
         enum: {
-            values: ['Income', 'Savings', 'Bills', 'Transactions'],
+            values: ['Income', 'Savings', 'Bills', 'Expenses'],
             message: 'Invalid category'
         }
     }, 
@@ -23,12 +28,6 @@ const envelopeSchema = new mongoose.Schema({
         type: Number,
         default: 0,
         min: [0, "Used amount cannot be negative"],
-        validate: {
-            validator: function (value) {
-                return value <= this.limit;
-            },
-            message: 'Used amount cannot exceed the limit'
-        }
     }
 }, 
     { 
@@ -40,7 +39,6 @@ const envelopeSchema = new mongoose.Schema({
 );
 
 // .index is for looking up the structure of the data in the database
-envelopeSchema.index({ envelope: 1, category: 1 }, { unique: true });
 
 envelopeSchema.virtual('remaining').get(function () {
     if (this.limit === undefined || this.used === undefined) {
@@ -49,7 +47,8 @@ envelopeSchema.virtual('remaining').get(function () {
     return this.limit - this.used;
 });
 
-//.virtual is for creating a virtual property that is not stored in the database but can be computed from existing data.
+// .virtual computes derived fields on read instead of storing redundant values, preventing out-of-sync data and extra writes.
+
 envelopeSchema.virtual('usagePercentage').get(function () {
     if (this.limit === 0) {
         return 0; // Avoid division by zero
