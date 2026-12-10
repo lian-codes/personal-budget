@@ -30,7 +30,7 @@ export const createEnvelope = async (req, res, next) => {
     const { yearMonth } = req;
     const { category, envelope, limit, used } = req.envelopeInput;
 
-    const envId = `${yearMonth}-${toCode(category)}-${toCode(envelope)}`;
+    const envId = `${yearMonth}--${toCode(category)}--${toCode(envelope)}`;
 
     const newEnvelope = await Envelope.create({
       envId,
@@ -61,7 +61,7 @@ export const updateEnvelope = async (req, res, next) => {
 
     // TODO: Sync linked Transaction documents and recompute `used` once Transaction module is built
     const yearMonth = envData.envId.slice(0, 7);
-    const nextEnvId = `${yearMonth}-${toCode(nextCategory)}-${toCode(nextEnvelope)}`;
+    const nextEnvId = `${yearMonth}--${toCode(nextCategory)}--${toCode(nextEnvelope)}`;
 
     envData.category = nextCategory;
     envData.envelope = nextEnvelope;
