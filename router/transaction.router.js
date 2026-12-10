@@ -1,31 +1,47 @@
-import { Router } from 'express';
+import { Router } from "express";
+import {
+  validateYearMonth,
+  validateTrxId,
+  validateTrxBody,
+  validateTrxUpdate,
+} from "../middleware/transaction.middleware.js";
+import {
+  getTrxByYearMonth,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction,
+} from "../controller/transaction.controller.js";
 
-const transactionsRouter = Router();
+const trxRouter = Router();
 
-// GET : show all transactions
-transactionsRouter.get('/', (req, res) => {
-    res.send('Get all transactions');
-});
 
-// GET by monthYear : show all transactions in monthYear
-transactionsRouter.get('/:monthYear', (req, res) => {
-    res.send('Get all transactions');
-});
+// GET /:yearMonth - fetch transactions for a YYYY-MM period
+trxRouter.get("/:yearMonth", validateYearMonth, getTrxByYearMonth);
 
-// POST : create a new expense
-transactionsRouter.post('/:monthYear', (req, res) => {
-    // req.query.body/property
-    res.send('Create a new expense');
-});
+// POST /:yearMonth - validate period and payload, then create transaction
+trxRouter.post(
+  "/:yearMonth",
+  validateYearMonth,
+  validateTrxBody,
+  createTransaction
+);
 
-// PUT : update an expense
-transactionsRouter.put('/monthYear/:id', (req, res) => {
-    res.send(`Update expense with id ${req.params.id}`);
-});
+// PUT /:yearMonth/:trxId - validate period, trxId, body, and update/rebuilt trxId
+trxRouter.put(
+  "/:yearMonth/:trxId",
+  validateYearMonth,
+  validateTrxId,
+  validateTrxBody,
+  validateTrxUpdate,
+  updateTransaction
+);
 
-// DELETE : delete an expense
-transactionsRouter.delete('/:id', (req, res) => {
-    res.send(`Delete expense with id ${req.params.id}`);
-});
+// DELETE /:yearMonth/:trxId - validate period and trxId, then delete transaction
+trxRouter.delete(
+  "/:yearMonth/:trxId",
+  validateYearMonth,
+  validateTrxId,
+  deleteTransaction
+);
 
-export default transactionsRouter;
+export default trxRouter;

@@ -1,36 +1,45 @@
 import { Router } from "express";
 import {
-  getEnvelopesByMonth,
+  getEnvByYearMonth,
   createEnvelope,
   updateEnvelope,
   deleteEnvelope,
 } from "../controller/envelope.controller.js";
 import {
-  validateMonthParam,
-  validateEnvIdParam,
-  validateCreateBody,
-  validateUpdateBody,
+  validateEnvId,
+  validateEnvBody,
+  validateEnvUpdate,
   validateYearMonth,
 } from "../middleware/envelope.middleware.js";
 
 const envRouter = Router();
 
-// List envelopes for a given month
-envRouter.get("/:yearMonth", validateYearMonth, getEnvelopesByMonth);
+// GET /:yearMonth — list envelopes for a given YYYY-MM period
+envRouter.get("/:yearMonth", validateYearMonth, getEnvByYearMonth);
 
-// Create a new envelope for a given month
-envRouter.post("/:yearMonth", validateYearMonth, validateCreateBody, createEnvelope);
+// POST /:yearMonth — create a new envelope for a given YYYY-MM period
+envRouter.post(
+  "/:yearMonth",
+  validateYearMonth,
+  validateEnvBody,
+  createEnvelope
+);
 
-// Update an existing envelope by envId
+// PUT /:yearMonth/:envId — update an existing envelope, sync linked transactions, and recompute used
 envRouter.put(
   "/:yearMonth/:envId",
   validateYearMonth,
-  validateEnvIdParam,
-  validateUpdateBody,
+  validateEnvId,
+  validateEnvUpdate,
   updateEnvelope
 );
 
-// Delete an existing envelope by envId
-envRouter.delete("/:yearMonth/:envId", validateYearMonth, validateEnvIdParam, deleteEnvelope);
+// DELETE /:yearMonth/:envId — delete an existing envelope by envId
+envRouter.delete(
+  "/:yearMonth/:envId",
+  validateYearMonth,
+  validateEnvId,
+  deleteEnvelope
+);
 
 export default envRouter;

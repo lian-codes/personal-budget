@@ -4,6 +4,7 @@ import cors from 'cors'; // Import the CORS middleware
 
 // Routers
 import envRouter from './router/envelope.router.js';
+import trxRouter from './router/transaction.router.js';
 
 const app = express();
 
@@ -29,5 +30,6 @@ app.get('/', (req, res) => {
 
 
 app.use('/envelope', envRouter);
+app.use('/transaction', trxRouter);
 
 // npm --prefix D:\Code run dev

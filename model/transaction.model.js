@@ -1,34 +1,63 @@
 import mongoose from "mongoose";
 
-// Normalizes text into an uppercase code without spaces for ID segments
+// Normalizes text into an uppercase code without spaces or double dashes for ID segments
 function toCode(text) {
   return String(text || "")
     .trim()
     .toUpperCase()
-    .replace(/\s+/g, "");
+    .replace(/\s+/g, "")
+    .replace(/--+/g, "-");
 }
 
-// Formats a Date into local YYYY-MM-DD (used for the date prefix of trxId)
+// Formats a Date or "YYYY-MM-DD" string into local YYYY-MM-DD for trxId
 function formatDateYMD(dateValue) {
-  const d = dateValue instanceof Date && !Number.isNaN(dateValue) ? dateValue : new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
+  if (typeof dateValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateValue.trim())) {
+    return dateValue.trim();
+  }
+  const d = dateValue instanceof Date && !Number.isNaN(dateValue.getTime())
+    ? dateValue
+    : dateValue
+      ? new Date(dateValue)
+      : new Date();
+
+  const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+  const yyyy = safeDate.getFullYear();
+  const mm = String(safeDate.getMonth() + 1).padStart(2, "0");
+  const dd = String(safeDate.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 }
 
-// Derives category and envelope codes directly from envId (YYYY-MM-CATEGORY-ENVELOPE)
-export function buildTrxId({ date, envId, shortId }) {
-  const ymd = formatDateYMD(date);
+// Extracts CATEGORY and ENVELOPE from envId ("YYYY-MM--CATEGORY--ENVELOPE" or "YYYY-MM-CATEGORY-ENVELOPE")
+function parseEnvIdSegments(envId) {
+  const raw = String(envId || "").trim();
 
-  // Extract CATEGORY and ENVELOPE segments directly from envId instead of separate inputs
-  const [, , categoryCode = "", envelopeCode = ""] = String(envId || "").split("-");
-  const splicedEnvId = `${toCode(categoryCode)}--${toCode(envelopeCode)}`;
-  
-  // Zero-pad daily transaction sequence (001, 002, ...) for shortId
+  if (raw.includes("--")) {
+    // Index 0 = YYYY-MM, Index 1 = CATEGORY, Index 2 = ENVELOPE
+    const [, categoryCode = "", envelopeCode = ""] = raw.split("--");
+    return {
+      categoryCode: toCode(categoryCode),
+      envelopeCode: toCode(envelopeCode),
+    };
+  }
+
+  // Fallback for single-dash format: YYYY-MM-CATEGORY-ENVELOPE
+  const [, , categoryCode = "", envelopeCode = ""] = raw.split("-");
+  return {
+    categoryCode: toCode(categoryCode),
+    envelopeCode: toCode(envelopeCode),
+  };
+}
+
+// Builds trxId in format YYYY-MM-DD--CATEGORY--ENVELOPE--001
+export function buildTrxId({ date, envId, category, envelope, shortId }) {
+  const ymd = formatDateYMD(date);
+  const parsed = parseEnvIdSegments(envId);
+
+  const finalCategory = toCode(category) || parsed.categoryCode;
+  const finalEnvelope = toCode(envelope) || parsed.envelopeCode;
   const seq = String(shortId || "001").padStart(3, "0");
 
-  return `${ymd}--${splicedEnvId}--${seq}`;
+  return `${ymd}--${finalCategory}--${finalEnvelope}--${seq}`;
 }
 
 // Computes next 3-digit daily sequence for a given YYYY-MM-DD day
@@ -61,7 +90,7 @@ const transactionSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    // Links transaction directly to envelope's envId (YYYY-MM-CATEGORY-ENVELOPE)
+    // Links transaction directly to envelope's envId (YYYY-MM--CATEGORY--ENVELOPE)
     envId: {
       type: String,
       required: [true, "Envelope ID (envId) is required"],
@@ -116,7 +145,7 @@ const transactionSchema = new mongoose.Schema(
   }
 );
 
-// Auto-generates trxId from date + envId + daily sequence before validation
+// Auto-generates trxId from date + envId/category/envelope + daily sequence before validation
 transactionSchema.pre("validate", async function () {
   if (!this.trxId) {
     const ymd = formatDateYMD(this.date);
@@ -124,6 +153,8 @@ transactionSchema.pre("validate", async function () {
     this.trxId = buildTrxId({
       date: ymd,
       envId: this.envId,
+      category: this.category,
+      envelope: this.envelopeName,
       shortId: nextSeq,
     });
   }

@@ -54,7 +54,7 @@ export const validateTrxId = async (req, res, next) => {
   }
 };
 
-// Validates and normalizes POST / PUT / PATCH transaction body onto req.trxBody
+// Validates and normalizes POST / PUT / PATCH transaction body onto req.transactionInput
 export const validateTrxBody = async (req, res, next) => {
   try {
     const yearMonth = req.yearMonth || req.params.yearMonth;
@@ -113,7 +113,7 @@ export const validateTrxBody = async (req, res, next) => {
       return badRequest(res, `Transaction date (${dateYearMonth}) must fall within period ${yearMonth}.`);
     }
 
-    req.trxBody = {
+    req.transactionInput = {
       envId: targetEnvelope.envId,
       envelope: targetEnvelope._id,
       category: cleanCategory || targetEnvelope.category,
@@ -129,11 +129,11 @@ export const validateTrxBody = async (req, res, next) => {
   }
 };
 
-// Validates transaction updates and attaches rebuilt trxId onto req.trxBody
+// Validates transaction updates, syncs envId if envelope changed, and rebuilds trxId
 export const validateTrxUpdate = async (req, res, next) => {
   try {
     const yearMonth = req.yearMonth || req.params.yearMonth;
-    const validated = req.trxBody;
+    const validated = req.transactionInput;
 
     if (!validated) {
       return badRequest(res, "Missing validated transaction payload.");
@@ -142,6 +142,19 @@ export const validateTrxUpdate = async (req, res, next) => {
     const existingTx = req.trxData || (await Transaction.findOne({ trxId: req.params.trxId?.trim() }));
     if (!existingTx) {
       return res.status(404).json({ success: false, message: "Transaction not found" });
+    }
+
+    // Sync envId & envelope ref if category or envelopeName changed
+    const period = yearMonth || toYearMonth(validated.date);
+    const targetEnvId = `${period}--${toCode(validated.category)}--${toCode(validated.envelopeName)}`;
+
+    if (targetEnvId !== validated.envId) {
+      const nextEnvelope = await Envelope.findOne({ envId: targetEnvId });
+      if (!nextEnvelope) {
+        return res.status(404).json({ success: false, message: `Envelope '${targetEnvId}' not found.` });
+      }
+      validated.envId = nextEnvelope.envId;
+      validated.envelope = nextEnvelope._id;
     }
 
     const nextTrxId = buildNextTrxId(existingTx.trxId, validated);
@@ -155,7 +168,7 @@ export const validateTrxUpdate = async (req, res, next) => {
     }
 
     req.existingTx = existingTx;
-    req.trxBody.trxId = nextTrxId;
+    req.transactionInput.trxId = nextTrxId;
 
     return next();
   } catch (error) {
