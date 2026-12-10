@@ -100,9 +100,17 @@ const transactionSchema = new mongoose.Schema(
     envelope: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Envelope",
-      required: [true, "Envelope reference is required"],
+      required: [
+        function () {
+          return String(this.category || "").trim().toUpperCase() !== "INCOME";
+        },
+        "Envelope reference is required",
+      ],
       validate: {
         validator: async function (value) {
+          if (!value) {
+            return String(this.category || "").trim().toUpperCase() === "INCOME";
+          }
           if (!mongoose.Types.ObjectId.isValid(value)) {
             return false;
           }

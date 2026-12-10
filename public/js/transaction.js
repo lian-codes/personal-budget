@@ -18,6 +18,8 @@ import {
   getEnvelopesCache,
   setEnvelopesChangedListener,
 } from "./envelope.js";
+import { renderCategoryBreakdown } from "./breakdown.js";
+import { updateFinancialSummary } from "./summary.js";
 
 // Transactions form & table DOM references
 const transactionForm = document.querySelector(".expense-form");
@@ -35,7 +37,21 @@ let editingTrxId = null;
 // Latest transactions fetched for the active YYYY-MM period
 let transactionsCache = [];
 
-// Rebuild #expense-category options dynamically from submitted envelopes
+// Helper to check if a category is "Income"
+function isIncomeCategory(category) {
+  return normalizeKey(category) === "income";
+}
+
+// Recompute and render Financial Summary cards for the active period
+async function refreshSummary(yearMonth = periodInput.value) {
+  await updateFinancialSummary({
+    yearMonth,
+    currentEnvelopes: getEnvelopesCache(),
+    currentTransactions: transactionsCache,
+  });
+}
+
+// Rebuild #expense-category options dynamically from submitted envelopes + "Income"
 function syncTransactionCategoryOptions(envelopes, preferredCategory = "") {
   if (!trxCategorySelect) return;
 
@@ -43,6 +59,7 @@ function syncTransactionCategoryOptions(envelopes, preferredCategory = "") {
   const uniqueCategories = [];
   const seen = new Set();
 
+  // Collect unique categories from current envelopes
   for (const env of envelopes) {
     const rawCat = String(env.category || "").trim();
     const key = normalizeKey(rawCat);
@@ -52,9 +69,10 @@ function syncTransactionCategoryOptions(envelopes, preferredCategory = "") {
     }
   }
 
-  if (!uniqueCategories.length) {
-    trxCategorySelect.innerHTML = `<option value="">No categories</option>`;
-    return;
+  // Always include "Income" so income transactions can be recorded directly
+  if (!seen.has("income")) {
+    seen.add("income");
+    uniqueCategories.push("Income");
   }
 
   trxCategorySelect.innerHTML = [
@@ -64,6 +82,7 @@ function syncTransactionCategoryOptions(envelopes, preferredCategory = "") {
     ),
   ].join("");
 
+  // Restore previous or preferred category if still present
   const matchedOption = Array.from(trxCategorySelect.options).find(
     (opt) => normalizeKey(opt.value) === normalizeKey(previousValue)
   );
@@ -79,6 +98,15 @@ function syncTransactionEnvelopeOptions(
 ) {
   if (!trxEnvelopeSelect) return;
 
+  // Income transactions do not deduct from a budget envelope
+  if (isIncomeCategory(selectedCategory)) {
+    trxEnvelopeSelect.innerHTML = `<option value="">Not required for Income</option>`;
+    trxEnvelopeSelect.value = "";
+    trxEnvelopeSelect.disabled = true;
+    return;
+  }
+
+  trxEnvelopeSelect.disabled = false;
   const previousEnvId = preferredEnvId || trxEnvelopeSelect.value;
   const catKey = normalizeKey(selectedCategory);
 
@@ -134,7 +162,7 @@ function resetTransactionForm() {
   syncTransactionDropdowns();
 }
 
-// Fetch all transactions for a given "YYYY-MM" period and re-render the table
+// Fetch all transactions for a given "YYYY-MM" period and re-render table + breakdown
 export async function fetchTransactions(yearMonth) {
   if (!yearMonth || !transactionsTbody) return;
 
@@ -150,9 +178,11 @@ export async function fetchTransactions(yearMonth) {
 
     transactionsCache = result.data || [];
     renderTransactions(transactionsCache);
+    renderCategoryBreakdown(transactionsCache);
   } catch (error) {
     console.error("Error fetching transactions:", error);
     transactionsCache = [];
+    renderCategoryBreakdown([]);
     transactionsTbody.innerHTML = `
       <tr>
         <td colspan="6">Could not load transactions: ${escapeHtml(error.message)}</td>
@@ -178,7 +208,9 @@ function renderTransactions(transactions) {
     .map((tx) => {
       const displayDate = toDateInputValue(tx.date);
       const categoryLabel = tx.category || "-";
-      const envelopeLabel = tx.envelopeName || tx.envelope || tx.envId || "-";
+      const envelopeLabel = isIncomeCategory(tx.category)
+        ? "-"
+        : tx.envelopeName || tx.envelope || tx.envId || "-";
 
       return `
         <tr data-trx-id="${escapeHtml(tx.trxId)}">
@@ -210,23 +242,38 @@ if (transactionForm) {
     event.preventDefault();
 
     const yearMonth = periodInput.value;
+    const selectedCategory = trxCategorySelect?.value || "";
+    const isIncome = isIncomeCategory(selectedCategory);
     const selectedEnvId = trxEnvelopeSelect?.value || "";
-    const matchedEnvelope =
-      getEnvelopesCache().find((e) => e.envId === selectedEnvId) || null;
 
-    if (!matchedEnvelope) {
+    // Non-income transactions require a valid envelope for the selected period
+    const matchedEnvelope = isIncome
+      ? null
+      : getEnvelopesCache().find((e) => e.envId === selectedEnvId) || null;
+
+    if (!isIncome && !matchedEnvelope) {
       alert("Please select a valid envelope for this period.");
       return;
     }
 
-    const payload = {
-      envId: matchedEnvelope.envId,
-      envelope: matchedEnvelope.envelope,
-      category: matchedEnvelope.category,
-      date: trxDateInput?.value || `${yearMonth}-01`,
-      description: trxDescriptionInput?.value.trim() || "",
-      amount: Number(trxAmountInput?.value),
-    };
+    const cleanDescription = trxDescriptionInput?.value.trim() || "";
+    const payload = isIncome
+      ? {
+          category: "Income",
+          envelope: "Income",
+          envId: `${yearMonth}--INCOME--INCOME`,
+          date: trxDateInput?.value || `${yearMonth}-01`,
+          description: cleanDescription || "Income",
+          amount: Number(trxAmountInput?.value),
+        }
+      : {
+          envId: matchedEnvelope.envId,
+          envelope: matchedEnvelope.envelope,
+          category: matchedEnvelope.category,
+          date: trxDateInput?.value || `${yearMonth}-01`,
+          description: cleanDescription,
+          amount: Number(trxAmountInput?.value),
+        };
 
     try {
       const isEditing = Boolean(editingTrxId);
@@ -248,11 +295,13 @@ if (transactionForm) {
       }
 
       resetTransactionForm();
-      // Refresh both transactions and envelopes so `used` and `remaining` update immediately
+
+      // Refresh transactions, envelopes, and financial summary together
       await Promise.all([
         fetchTransactions(yearMonth),
         fetchEnvelopes(yearMonth),
       ]);
+      await refreshSummary(yearMonth);
     } catch (error) {
       console.error("Error saving transaction:", error);
       alert(error.message);
@@ -299,10 +348,12 @@ if (transactionsTbody) {
           resetTransactionForm();
         }
 
+        // Refresh transactions, envelopes, and financial summary after deletion
         await Promise.all([
           fetchTransactions(yearMonth),
           fetchEnvelopes(yearMonth),
         ]);
+        await refreshSummary(yearMonth);
       } catch (error) {
         console.error("Error deleting transaction:", error);
         alert(error.message);
@@ -311,12 +362,13 @@ if (transactionsTbody) {
   });
 }
 
-// Keep transaction dropdowns in sync whenever envelopes are fetched or updated
+// Keep transaction dropdowns and financial summary in sync when envelopes change
 setEnvelopesChangedListener(() => {
   syncTransactionDropdowns();
+  refreshSummary(periodInput.value);
 });
 
-// Reload period label, reset forms, and fetch both envelopes and transactions on period change
+// Reload period label, reset forms, and fetch envelopes, transactions, and summary
 async function handlePeriodChange() {
   updatePeriodLabel();
   resetEnvelopeForm();
@@ -325,6 +377,7 @@ async function handlePeriodChange() {
     fetchEnvelopes(periodInput.value),
     fetchTransactions(periodInput.value),
   ]);
+  await refreshSummary(periodInput.value);
 }
 
 periodInput.addEventListener("change", handlePeriodChange);

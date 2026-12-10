@@ -3,7 +3,11 @@ import Transaction from "../model/transaction.model.js";
 
 // Sums all transactions for a given envId and persists the total to Envelope.used
 export async function recalculateEnvelopeUsed(envId) {
-  if (!envId) return null;
+  if (!envId || String(envId).endsWith("--INCOME--INCOME")) {
+    return null;
+  }
+  // existing recalculation logic...
+
 
   const [summary] = await Transaction.aggregate([
     // Match transactions belonging to the target envelope ID

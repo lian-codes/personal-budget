@@ -66,7 +66,6 @@ export async function fetchEnvelopes(yearMonth) {
   } catch (error) {
     console.error("Error fetching envelopes:", error);
     envelopesCache = [];
-
     if (typeof onEnvelopesChangedCallback === "function") {
       onEnvelopesChangedCallback([]);
     }
