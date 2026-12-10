@@ -55,7 +55,7 @@ export const validateTrxId = async (req, res, next) => {
 };
 
 // Validates and normalizes POST / PUT / PATCH transaction body onto req.trxBody
-export const validateTransactionBody = async (req, res, next) => {
+export const validateTrxBody = async (req, res, next) => {
   try {
     const yearMonth = req.yearMonth || req.params.yearMonth;
     const { envId, category, envelope, date, description, amount } = req.body;
@@ -130,7 +130,7 @@ export const validateTransactionBody = async (req, res, next) => {
 };
 
 // Validates transaction updates and attaches rebuilt trxId onto req.trxBody
-export const validateTransactionUpdate = async (req, res, next) => {
+export const validateTrxUpdate = async (req, res, next) => {
   try {
     const yearMonth = req.yearMonth || req.params.yearMonth;
     const validated = req.trxBody;
