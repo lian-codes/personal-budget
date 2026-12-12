@@ -7,5 +7,12 @@ node_modules/
 # Logs and OS files
 *.log
 database/
+*.controller.js
+*.middleware.js
 public/js
+node_modules/
+.env
+.env.*
+.env*.local
+
 
