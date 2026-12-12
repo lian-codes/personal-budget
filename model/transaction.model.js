@@ -1,65 +1,5 @@
 import mongoose from "mongoose";
 
-// Normalizes text into an uppercase code without spaces or double dashes for ID segments
-function toCode(text) {
-  return String(text || "")
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, "")
-    .replace(/--+/g, "-");
-}
-
-// Formats a Date or "YYYY-MM-DD" string into local YYYY-MM-DD for trxId
-function formatDateYMD(dateValue) {
-  if (typeof dateValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateValue.trim())) {
-    return dateValue.trim();
-  }
-  const d = dateValue instanceof Date && !Number.isNaN(dateValue.getTime())
-    ? dateValue
-    : dateValue
-      ? new Date(dateValue)
-      : new Date();
-
-  const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
-  const yyyy = safeDate.getFullYear();
-  const mm = String(safeDate.getMonth() + 1).padStart(2, "0");
-  const dd = String(safeDate.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-// Extracts CATEGORY and ENVELOPE from envId ("YYYY-MM--CATEGORY--ENVELOPE" or "YYYY-MM-CATEGORY-ENVELOPE")
-function parseEnvIdSegments(envId) {
-  const raw = String(envId || "").trim();
-
-  if (raw.includes("--")) {
-    // Index 0 = YYYY-MM, Index 1 = CATEGORY, Index 2 = ENVELOPE
-    const [, categoryCode = "", envelopeCode = ""] = raw.split("--");
-    return {
-      categoryCode: toCode(categoryCode),
-      envelopeCode: toCode(envelopeCode),
-    };
-  }
-
-  // Fallback for single-dash format: YYYY-MM-CATEGORY-ENVELOPE
-  const [, , categoryCode = "", envelopeCode = ""] = raw.split("-");
-  return {
-    categoryCode: toCode(categoryCode),
-    envelopeCode: toCode(envelopeCode),
-  };
-}
-
-// Builds trxId in format YYYY-MM-DD--CATEGORY--ENVELOPE--001
-export function buildTrxId({ date, envId, category, envelope, shortId }) {
-  const ymd = formatDateYMD(date);
-  const parsed = parseEnvIdSegments(envId);
-
-  const finalCategory = toCode(category) || parsed.categoryCode;
-  const finalEnvelope = toCode(envelope) || parsed.envelopeCode;
-  const seq = String(shortId || "001").padStart(3, "0");
-
-  return `${ymd}--${finalCategory}--${finalEnvelope}--${seq}`;
-}
-
 // Computes next 3-digit daily sequence for a given YYYY-MM-DD day
 async function getNextDailySeq(TransactionModel, ymd) {
   const dayPrefixRegex = new RegExp(`^${ymd}--`);
@@ -77,8 +17,19 @@ async function getNextDailySeq(TransactionModel, ymd) {
       maxSeq = num;
     }
   }
-
   return String(maxSeq + 1).padStart(3, "0");
+}
+
+// Builds trxId in format YYYY-MM-DD--CATEGORY--ENVELOPE--001
+export function buildTrxId({ date, envId, shortId }) {
+  const ymd = String(date || "").trim().slice(0, 10);
+  let [, categoryCode = "", envelopeCode = ""] = String(envId || "").trim().split("--");
+
+  categoryCode = categoryCode.toUpperCase().replace(/\s+/g, "").replace(/--+/g, "-");
+  envelopeCode = envelopeCode.toUpperCase().replace(/\s+/g, "").replace(/--+/g, "-");
+  const seq = String(shortId || "001").padStart(3, "0");
+
+  return `${ymd}--${categoryCode}--${envelopeCode}--${seq}`;
 }
 
 const transactionSchema = new mongoose.Schema(
@@ -86,30 +37,34 @@ const transactionSchema = new mongoose.Schema(
     // Unique transaction ID in format YYYY-MM-DD--CATEGORY--ENVELOPE--001
     trxId: {
       type: String,
-      required: [true, "Transaction ID is required"],
+      required: true,
       unique: true,
       trim: true,
     },
+
     // Links transaction directly to envelope's envId (YYYY-MM--CATEGORY--ENVELOPE)
     envId: {
       type: String,
-      required: [true, "Envelope ID (envId) is required"],
+      required: true,
       trim: true,
       index: true,
     },
+
     envelope: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Envelope",
       required: [
         function () {
-          return String(this.category || "").trim().toUpperCase() !== "INCOME";
+          const normalized = String(this.category || "").trim().toUpperCase();
+          return normalized !== "INCOME" && normalized !== "SAVINGS";
         },
         "Envelope reference is required",
       ],
       validate: {
         validator: async function (value) {
           if (!value) {
-            return String(this.category || "").trim().toUpperCase() === "INCOME";
+            const normalized = String(this.category || "").trim().toUpperCase();
+            return normalized === "INCOME" || normalized === "SAVINGS";
           }
           if (!mongoose.Types.ObjectId.isValid(value)) {
             return false;
@@ -121,28 +76,32 @@ const transactionSchema = new mongoose.Schema(
         message: "Invalid or non-existent envelope",
       },
     },
+
     category: {
       type: String,
       trim: true,
     },
+
     envelopeName: {
       type: String,
       trim: true,
     },
+
     date: {
       type: Date,
       default: Date.now,
-      required: [true, "Transaction date is required"],
+      required: true,
     },
+
     description: {
       type: String,
-      required: [true, "Transaction description is required"],
       trim: true,
       maxlength: [200, "Transaction description cannot exceed 200 characters"],
     },
+
     amount: {
       type: Number,
-      required: [true, "Transaction amount is required"],
+      required: true,
       min: [0, "Transaction amount must be a positive number"],
     },
   },
@@ -153,16 +112,18 @@ const transactionSchema = new mongoose.Schema(
   }
 );
 
-// Auto-generates trxId from date + envId/category/envelope + daily sequence before validation
+// Auto-generates trxId from date + envId + daily sequence before validation
 transactionSchema.pre("validate", async function () {
   if (!this.trxId) {
-    const ymd = formatDateYMD(this.date);
+    const ymd =
+      this.date instanceof Date && !Number.isNaN(this.date.getTime())
+        ? this.date.toISOString().slice(0, 10)
+        : String(this.date || "").trim().slice(0, 10);
+
     const nextSeq = await getNextDailySeq(this.constructor, ymd);
     this.trxId = buildTrxId({
       date: ymd,
       envId: this.envId,
-      category: this.category,
-      envelope: this.envelopeName,
       shortId: nextSeq,
     });
   }

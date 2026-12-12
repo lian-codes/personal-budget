@@ -1,19 +1,10 @@
 import Transaction from "../model/transaction.model.js";
 import { recalculateEnvelopeUsed } from "../utils/envelopeSync.js";
 
-// Converts text into an uppercase code without spaces or double dashes
-function toCode(text) {
-  return String(text || "")
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, "")
-    .replace(/--+/g, "-");
-}
-
 // GET /transaction/:yearMonth - fetches transactions matching the YYYY-MM period
 export const getTrxByYearMonth = async (req, res, next) => {
   try {
-    const yearMonth = req.yearMonth || req.params.yearMonth;
+    const yearMonth = req.yearMonth;
     const prefixRegex = new RegExp(`^${yearMonth}`);
     const transactionsByYearMonth = await Transaction.find({ trxId: prefixRegex }).sort({
       date: -1,
@@ -33,12 +24,12 @@ export const getTrxByYearMonth = async (req, res, next) => {
 export const createTransaction = async (req, res, next) => {
   try {
     const { date, category, envId, envelope, envelopeName, description, amount } =
-      req.transactionInput;
+      req.validatedTrxBody;
 
     // Create transaction; model pre-validate hook generates trxId
     const newTransaction = await Transaction.create({
       date,
-      category: toCode(category),
+      category,
       envId,
       envelope,
       envelopeName,
@@ -61,7 +52,7 @@ export const createTransaction = async (req, res, next) => {
 // PUT /transaction/:yearMonth/:trxId - updates a transaction and recalculates affected envelopes
 export const updateTransaction = async (req, res, next) => {
   try {
-    const trxData = req.existingTx || req.trxData;
+    const trxData = await Transaction.findOne({ trxId: req.validatedTrxId });
     if (!trxData) {
       return res.status(404).json({
         success: false,
@@ -69,25 +60,23 @@ export const updateTransaction = async (req, res, next) => {
       });
     }
 
-    // Capture old envId before mutating so we can recalculate it if the envelope changes
-    const previousEnvId = trxData.envId;
-
     const { date, category, envId, envelope, envelopeName, description, amount, trxId } =
-      req.transactionInput;
-    const nextTrxId = req.trxBody?.trxId || trxId;
+      req.validatedTrxUpdate;
+
+    // Capture old envId before mutating so we can recalculate it if the envelope or month changes
+    const previousEnvId = trxData.envId;
 
     // Apply validated fields to the existing transaction document
     trxData.date = date;
-    trxData.category = toCode(category);
+    trxData.category = category;
     trxData.envId = envId;
     trxData.envelope = envelope;
     trxData.envelopeName = envelopeName;
     trxData.description = description;
     trxData.amount = amount;
 
-    // Apply rebuilt trxId if validateTrxUpdate generated one
-    if (nextTrxId) {
-      trxData.trxId = nextTrxId;
+    if (trxId) {
+      trxData.trxId = trxId;
     }
 
     const updatedTransaction = await trxData.save();
@@ -95,7 +84,7 @@ export const updateTransaction = async (req, res, next) => {
     // Always recalculate the current envelope's used amount
     await recalculateEnvelopeUsed(updatedTransaction.envId);
 
-    // If the transaction moved to a different envelope, recalculate the old envelope too
+    // If the transaction moved to a different envelope or period, recalculate the previous one too
     if (previousEnvId && previousEnvId !== updatedTransaction.envId) {
       await recalculateEnvelopeUsed(previousEnvId);
     }
@@ -112,14 +101,7 @@ export const updateTransaction = async (req, res, next) => {
 // DELETE /transaction/:yearMonth/:trxId - deletes a transaction and recalculates envelope used
 export const deleteTransaction = async (req, res, next) => {
   try {
-    const trxData = req.trxData || req.existingTx;
-    if (!trxData) {
-      return res.status(404).json({
-        success: false,
-        message: "Transaction not found",
-      });
-    }
-
+    const trxData = await Transaction.findOne({ trxId: req.validatedTrxId });
     // Save envId before deleting the document
     const targetEnvId = trxData.envId;
 

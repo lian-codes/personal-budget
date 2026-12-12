@@ -3,7 +3,7 @@ import Transaction from "../model/transaction.model.js";
 
 // Sums all transactions for a given envId and persists the total to Envelope.used
 export async function recalculateEnvelopeUsed(envId) {
-  if (!envId || String(envId).endsWith("--INCOME--INCOME")) {
+  if (!envId || String(envId).endsWith("--INCOME--INCOME") || String(envId).endsWith("--SAVINGS--SAVINGS")) {
     return null;
   }
   // existing recalculation logic...

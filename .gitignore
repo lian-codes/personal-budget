@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+
+# Environment variables & secrets
+.env
+
+# Logs and OS files
+*.log
+database/
+public/js
+

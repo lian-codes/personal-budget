@@ -15,7 +15,7 @@ const envelopeSchema = new mongoose.Schema({
         type: String,
         required: [true, "Category is required"],
         enum: {
-            values: ['Income', 'Savings', 'Bills', 'Expenses'],
+            values: ['Bills', 'Expenses'],
             message: 'Invalid category'
         }
     }, 
@@ -39,7 +39,6 @@ const envelopeSchema = new mongoose.Schema({
 );
 
 // .index is for looking up the structure of the data in the database
-
 envelopeSchema.virtual('remaining').get(function () {
     if (this.limit === undefined || this.used === undefined) {
         return undefined;
@@ -48,7 +47,6 @@ envelopeSchema.virtual('remaining').get(function () {
 });
 
 // .virtual computes derived fields on read instead of storing redundant values, preventing out-of-sync data and extra writes.
-
 envelopeSchema.virtual('usagePercentage').get(function () {
     if (this.limit === 0) {
         return 0; // Avoid division by zero

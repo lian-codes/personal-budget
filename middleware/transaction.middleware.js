@@ -8,37 +8,39 @@ const ENV_ID_REGEX = /^\d{4}-(0[1-9]|1[0-2])--[A-Z0-9-]+--[A-Z0-9-]+$/;
 const badRequest = (res, message) =>
   res.status(400).json({ success: false, message });
 
-const toCode = (text) =>
-  String(text || "").trim().toUpperCase().replace(/\s+/g, "");
+const toCode = (text) => {
+  return String(text)
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "");
+  };
 
-const toYearMonth = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+const toYearMonth = (date) => {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  };
 
-function formatDateYMD(dateValue) {
+const formatDateYMD = (dateValue) => {
   const d = dateValue instanceof Date && !Number.isNaN(dateValue) ? dateValue : new Date();
   const dd = String(d.getDate()).padStart(2, "0");
-  return `${toYearMonth(d)}-${dd}`;
-}
 
-function buildNextTrxId(existingTrxId, validated) {
+  return `${toYearMonth(d)}-${dd}`;
+};
+
+const buildNextTrxId = (existingTrxId, validatedTrxBody) => {
   const parts = String(existingTrxId).split("--");
   const shortId = parts[parts.length - 1] || "001";
-  const ymd = formatDateYMD(validated.date);
-  return `${ymd}--${toCode(validated.category)}--${toCode(validated.envelopeName)}--${shortId}`;
-}
+  const ymd = formatDateYMD(validatedTrxBody.date);
 
-// Validates :trxId format, period match, and loads existing transaction onto req.trxData
+  return `${ymd}--${toCode(validatedTrxBody.category)}--${toCode(validatedTrxBody.envelopeName)}--${shortId}`;
+};
+
+// PUT / DELETE -- Validates Trx Id --> req.validatedTrxId
 export const validateTrxId = async (req, res, next) => {
   try {
-    const yearMonth = req.yearMonth || req.params.yearMonth;
     const trxId = req.params.trxId?.trim();
 
     if (!trxId || !TRX_ID_REGEX.test(trxId)) {
       return badRequest(res, "Invalid trxId format. Expected YYYY-MM-DD--CATEGORY--ENVELOPE--001.");
-    }
-
-    if (yearMonth && !trxId.startsWith(`${yearMonth}-`)) {
-      return badRequest(res, `Transaction ${trxId} does not belong to period ${yearMonth}.`);
     }
 
     const trxData = await Transaction.findOne({ trxId });
@@ -46,35 +48,38 @@ export const validateTrxId = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Transaction not found" });
     }
 
-    req.trxId = trxId;
-    req.trxData = trxData;
+    req.validatedTrxId = trxId;
+
     return next();
   } catch (error) {
     return next(error);
   }
 };
 
-// Validates and normalizes POST / PUT / PATCH transaction body onto req.transactionInput
+// POST -- Validates Trx Body --> req.validatedTrxBody
+const EXEMPT_CATEGORY_CONFIG = {
+  INCOME: { category: "Income", defaultEnvelope: "Income" },
+  SAVINGS: { category: "Savings", defaultEnvelope: "Savings" },
+};
+
 export const validateTrxBody = async (req, res, next) => {
   try {
     const yearMonth = req.yearMonth || req.params.yearMonth;
     const { envId, category, envelope, date, description, amount } = req.body;
 
-
-    // 2. Validate amount
+    const cleanCategory = typeof category === "string" ? category.trim() : "";
+    const cleanEnvelope = typeof envelope === "string" ? envelope.trim() : "";
+    const cleanDescription = typeof description === "string" ? description.trim() : description;
     const numericAmount = Number(amount);
-    if (
-      amount === undefined ||
-      amount === null ||
-      amount === "" ||
-      !Number.isFinite(numericAmount) ||
-      numericAmount < 0
-    ) {
+
+    if (!cleanCategory || !date || amount === "" || amount == null) {
+      return badRequest(res, "category, date, and amount are required.");
+    }
+    if (!Number.isFinite(numericAmount) || numericAmount < 0) {
       return badRequest(res, "Transaction amount must be a valid non-negative number.");
     }
 
-    // 3. Validate date and period alignment
-    const parsedDate = date ? new Date(date) : new Date();
+    const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) {
       return badRequest(res, "Invalid transaction date.");
     }
@@ -88,23 +93,24 @@ export const validateTrxBody = async (req, res, next) => {
     }
 
     const activePeriod = yearMonth || dateYearMonth;
-    const cleanCategory = category !== undefined ? String(category).trim() : "";
+    const categoryCode = toCode(cleanCategory);
+    const exemptConfig = EXEMPT_CATEGORY_CONFIG[categoryCode];
 
-    // 4. Income transactions belong to the Income bucket and do not require an Envelope document
-    if (toCode(cleanCategory) === "INCOME") {
-      req.transactionInput = {
-        envId: `${activePeriod}--INCOME--INCOME`,
+    // Consolidated path for INCOME and SAVINGS (no Envelope document needed)
+    if (exemptConfig) {
+      req.validatedTrxBody = {
+        envId: `${activePeriod}--${categoryCode}--${categoryCode}`,
         envelope: null,
-        category: "Income",
-        envelopeName: envelope ? String(envelope).trim() : "Income",
+        category: exemptConfig.category,
+        envelopeName: cleanEnvelope || exemptConfig.defaultEnvelope,
         date: parsedDate,
-        description,
+        description: cleanDescription,
         amount: numericAmount,
       };
       return next();
     }
 
-    // 5. Non-income transactions require a valid envId and existing Envelope
+    // Standard envelope-backed transaction
     const cleanEnvId = typeof envId === "string" ? envId.trim() : "";
     if (!cleanEnvId || !ENV_ID_REGEX.test(cleanEnvId)) {
       return badRequest(res, "Valid envId is required (YYYY-MM--CATEGORY--ENVELOPE).");
@@ -120,25 +126,24 @@ export const validateTrxBody = async (req, res, next) => {
       return res.status(404).json({ success: false, message: `Envelope '${cleanEnvId}' not found.` });
     }
 
-    if (cleanCategory && toCode(cleanCategory) !== toCode(targetEnvelope.category)) {
+    if (categoryCode !== toCode(targetEnvelope.category)) {
       return badRequest(res, `Category '${cleanCategory}' does not match envelope '${cleanEnvId}'.`);
     }
 
-    const cleanEnvelopeName = envelope !== undefined ? String(envelope).trim() : "";
-    if (cleanEnvelopeName && toCode(cleanEnvelopeName) !== toCode(targetEnvelope.envelope)) {
+    if (cleanEnvelope && toCode(cleanEnvelope) !== toCode(targetEnvelope.envelope)) {
       return badRequest(
         res,
-        `Envelope '${cleanEnvelopeName}' does not match envId '${cleanEnvId}'.`
+        `Envelope '${cleanEnvelope}' does not match envId '${cleanEnvId}'.`
       );
-    };
+    }
 
-    req.transactionInput = {
+    req.validatedTrxBody = {
       envId: targetEnvelope.envId,
       envelope: targetEnvelope._id,
       category: cleanCategory || targetEnvelope.category,
-      envelopeName: cleanEnvelopeName || targetEnvelope.envelope,
+      envelopeName: cleanEnvelope || targetEnvelope.envelope,
       date: parsedDate,
-      description,
+      description: cleanDescription,
       amount: numericAmount,
     };
 
@@ -148,46 +153,106 @@ export const validateTrxBody = async (req, res, next) => {
   }
 };
 
-// Validates transaction updates, syncs envId if envelope changed, and rebuilds trxId
+// PUT -- Validates Trx Update --> req.validatedTrxUpdate
 export const validateTrxUpdate = async (req, res, next) => {
   try {
-    const yearMonth = req.yearMonth || req.params.yearMonth;
-    const validated = req.transactionInput;
+    const currentTrxData = await Transaction.findOne({ trxId: req.validatedTrxId });
 
-    if (!validated) {
-      return badRequest(res, "Missing validated transaction payload.");
+    if (!currentTrxData) {
+      return res.status(404).json({ success: false, message: "Transaction not found." });
     }
 
-    const existingTx = req.trxData || (await Transaction.findOne({ trxId: req.params.trxId?.trim() }));
-    if (!existingTx) {
-      return res.status(404).json({ success: false, message: "Transaction not found" });
-    }
+    const { date, category, envelope, description, amount } = req.body;
 
-    // Sync envId & envelope ref if category or envelopeName changed
-    const period = yearMonth || toYearMonth(validated.date);
-    const targetEnvId = `${period}--${toCode(validated.category)}--${toCode(validated.envelopeName)}`;
-
-    if (targetEnvId !== validated.envId) {
-      const nextEnvelope = await Envelope.findOne({ envId: targetEnvId });
-      if (!nextEnvelope) {
-        return res.status(404).json({ success: false, message: `Envelope '${targetEnvId}' not found.` });
+    // 1. Amount: use req.body if provided, otherwise keep currentTrxData.amount
+    let nextAmount = currentTrxData.amount;
+    if (amount !== undefined && amount !== null && amount !== "") {
+      const numericAmount = Number(amount);
+      if (!Number.isFinite(numericAmount) || numericAmount < 0) {
+        return badRequest(res, "Transaction amount must be a valid non-negative number.");
       }
-      validated.envId = nextEnvelope.envId;
-      validated.envelope = nextEnvelope._id;
+      nextAmount = numericAmount;
     }
 
-    const nextTrxId = buildNextTrxId(existingTx.trxId, validated);
-
-    if (!TRX_ID_REGEX.test(nextTrxId)) {
-      return badRequest(res, "Updated transaction data produced an invalid trxId format.");
+    // 2. Date: use req.body if provided, otherwise keep currentTrxData.date
+    let nextDate = currentTrxData.date;
+    if (date !== undefined && date !== null && date !== "") {
+      const parsedDate = new Date(date);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return badRequest(res, "Invalid transaction date.");
+      }
+      nextDate = parsedDate;
     }
 
-    if (yearMonth && !nextTrxId.startsWith(`${yearMonth}-`)) {
-      return badRequest(res, `Updated trxId '${nextTrxId}' does not belong to period '${yearMonth}'.`);
+    // Target period always follows nextDate so cross-month edits move to the new month
+    const targetPeriod = toYearMonth(nextDate);
+
+    // 3. Description: use req.body if provided, otherwise keep currentTrxData.description
+    const nextDescription =
+      description !== undefined
+        ? typeof description === "string"
+          ? description.trim()
+          : ""
+        : currentTrxData.description;
+
+    // 4. Category & envelope: use req.body if provided, otherwise keep currentTrxData values
+    const cleanCategory = typeof category === "string" ? category.trim() : "";
+    const cleanEnvelope = typeof envelope === "string" ? envelope.trim() : "";
+
+    const nextCategory = cleanCategory || currentTrxData.category;
+    const categoryCode = toCode(nextCategory);
+
+    let nextEnvId;
+    let nextEnvelopeRef;
+    let nextEnvelopeName;
+
+    const exemptConfig = EXEMPT_CATEGORY_CONFIG[categoryCode];
+
+    if (exemptConfig) {
+      nextEnvId = `${targetPeriod}--${categoryCode}--${categoryCode}`;
+      nextEnvelopeRef = null;
+      nextEnvelopeName = cleanEnvelope || exemptConfig.defaultEnvelope;
+    } else {
+      const candidateEnvelope =
+        cleanEnvelope ||
+        (toCode(currentTrxData.category) === categoryCode ? currentTrxData.envelopeName : "");
+
+      if (!candidateEnvelope) {
+        return badRequest(res, "Envelope is required for non-exempt transaction categories.");
+      }
+
+      const candidateEnvId = `${targetPeriod}--${categoryCode}--${toCode(candidateEnvelope)}`;
+      const targetEnvelope = await Envelope.findOne({ envId: candidateEnvId });
+
+      if (!targetEnvelope) {
+        return res.status(404).json({
+          success: false,
+          message: `Envelope '${candidateEnvId}' not found for period ${targetPeriod}.`,
+        });
+      }
+
+      nextEnvId = targetEnvelope.envId;
+      nextEnvelopeRef = targetEnvelope._id;
+      nextEnvelopeName = cleanEnvelope || targetEnvelope.envelope;
     }
 
-    req.existingTx = existingTx;
-    req.transactionInput.trxId = nextTrxId;
+    const nextTrxId = buildNextTrxId(currentTrxData.trxId, {
+      date: nextDate,
+      category: nextCategory,
+      envelopeName: nextEnvelopeName,
+    });
+
+    req.existingTx = currentTrxData;
+    req.validatedTrxUpdate = {
+      trxId: nextTrxId,
+      envId: nextEnvId,
+      envelope: nextEnvelopeRef,
+      category: nextCategory,
+      envelopeName: nextEnvelopeName,
+      date: nextDate,
+      description: nextDescription,
+      amount: nextAmount,
+    };
 
     return next();
   } catch (error) {

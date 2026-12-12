@@ -45,8 +45,7 @@ export const validateEnvId = async (req, res, next) => {
       });
     }
 
-    req.envId = envId;
-    req.envData = envData;
+    req.validatedEnvId = envId;
     return next();
   } catch (error) {
     return next(error);
@@ -57,36 +56,20 @@ export const validateEnvId = async (req, res, next) => {
 export const validateEnvBody = (req, res, next) => {
   const category = req.body.category?.trim();
   const envelope = req.body.envelope?.trim();
-  const { limit } = req.body;
+  const limit = Number(req.body.limit);
 
-  if (!category || !envelope) {
+  if (!category || !envelope || req.body.limit === undefined || req.body.limit === "" || Number.isNaN(limit)) {
     return res.status(400).json({
       success: false,
-      message: "category and envelope are required",
+      message: "category, envelope, and a valid limit are required",
     });
   }
 
-  // Reject missing or empty limit because the UI requires a numeric limit
-  if (limit === undefined || limit === null || limit === "") {
-    return res.status(400).json({
-      success: false,
-      message: "limit is required and must be a number",
-    });
-  }
-
-  const parsedLimit = Number(limit);
-  if (!Number.isFinite(parsedLimit)) {
-    return res.status(400).json({
-      success: false,
-      message: "limit must be a valid number",
-    });
-  }
-
-  req.envelopeInput = {
+  req.validatedEnvBody = {
     category,
     envelope,
-    limit: parsedLimit,
-    used: 0, // Initialized to 0; recalculated from transactions
+    limit,
+    used: 0,
   };
 
   return next();
@@ -94,23 +77,23 @@ export const validateEnvBody = (req, res, next) => {
 
 // Normalizes optional PUT body fields; if limit is sent, it must be a finite number
 export const validateEnvUpdate = (req, res, next) => {
-  const { category, envelope, limit } = req.body;
+  const category = req.body.category?.trim() || undefined;
+  const envelope = req.body.envelope?.trim() || undefined;
 
-  let parsedLimit;
-  if (limit !== undefined && limit !== "") {
-    parsedLimit = Number(limit);
-    if (!Number.isFinite(parsedLimit)) {
-      return res.status(400).json({
-        success: false,
-        message: "limit must be a valid number",
-      });
-    }
+  const hasLimit = req.body.limit !== undefined && req.body.limit !== "";
+  const limit = hasLimit ? Number(req.body.limit) : undefined;
+
+  if (hasLimit && Number.isNaN(limit)) {
+    return res.status(400).json({
+      success: false,
+      message: "limit must be a valid number",
+    });
   }
 
-  req.bodyEnvelope = {
-    category: category !== "" ? category : undefined,
-    envelope: envelope !== "" ? envelope : undefined,
-    limit: parsedLimit,
+  req.validatedEnvUpdate = {
+    category,
+    envelope,
+    limit,
   };
 
   return next();

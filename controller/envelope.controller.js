@@ -45,7 +45,7 @@ function rebuildTrxIdForEnvelope(existingTrxId, nextCategory, nextEnvelope) {
 // GET /envelope/:yearMonth - fetches all envelopes matching the YYYY-MM prefix
 export const getEnvByYearMonth = async (req, res, next) => {
   try {
-    const yearMonth = req.yearMonth || req.params.yearMonth;
+    const yearMonth = req.yearMonth;
     const prefixRegex = new RegExp(`^${yearMonth}`);
     const envelopesByYearMonth = await Envelope.find({ envId: prefixRegex });
 
@@ -61,8 +61,8 @@ export const getEnvByYearMonth = async (req, res, next) => {
 // POST /envelope/:yearMonth - creates a new envelope with generated envId and initial used
 export const createEnvelope = async (req, res, next) => {
   try {
-    const { yearMonth } = req;
-    const { category, envelope, limit, used } = req.envelopeInput;
+    const yearMonth = req.yearMonth;
+    const { category, envelope, limit, used } = req.validatedEnvBody;
 
     const envId = `${yearMonth}--${toCode(category)}--${toCode(envelope)}`;
 
@@ -86,24 +86,24 @@ export const createEnvelope = async (req, res, next) => {
 // PUT /envelope/:yearMonth/:envId - updates envelope fields, syncs linked transactions, and updates used
 export const updateEnvelope = async (req, res, next) => {
   try {
-    const { envData } = req;
-    const { category, envelope, limit } = req.bodyEnvelope;
+    const envDoc = await Envelope.findOne({ envId: req.validatedEnvId });
+    const { category, envelope, limit } = req.validatedEnvUpdate;
 
-    const previousEnvId = envData.envId;
-    const nextCategory = category ?? envData.category;
-    const nextEnvelope = envelope ?? envData.envelope;
-    const nextLimit = limit ?? envData.limit;
+    const previousEnvId = envDoc.envId;
+    const nextCategory = category ?? envDoc.category;
+    const nextEnvelope = envelope ?? envDoc.envelope;
+    const nextLimit = limit ?? envDoc.limit;
 
     // Keep the existing YYYY-MM period and recompute envId from updated category/envelope
     const yearMonth = previousEnvId.slice(0, 7);
     const nextEnvId = `${yearMonth}--${toCode(nextCategory)}--${toCode(nextEnvelope)}`;
 
-    envData.category = nextCategory;
-    envData.envelope = nextEnvelope;
-    envData.limit = nextLimit;
-    envData.envId = nextEnvId;
+    envDoc.category = nextCategory;
+    envDoc.envelope = nextEnvelope;
+    envDoc.limit = nextLimit;
+    envDoc.envId = nextEnvId;
 
-    const updatedEnvelope = await envData.save();
+    const updatedEnvelope = await envDoc.save();
 
     // If envId changed, update linked transactions so their envId, codes, and trxId stay consistent
     if (nextEnvId !== previousEnvId) {
@@ -136,11 +136,20 @@ export const updateEnvelope = async (req, res, next) => {
   }
 };
 
-// DELETE /envelope/:yearMonth/:envId - deletes the envelope loaded by validateEnvIdParam
+// DELETE /envelope/:yearMonth/:envId - deletes the envelope matching validatedEnvId
 export const deleteEnvelope = async (req, res, next) => {
   try {
-    const { envData } = req;
-    await envData.deleteOne();
+    const deletedEnvelope = await Envelope.findOneAndDelete({
+      envId: req.validatedEnvId,
+    });
+
+    if (!deletedEnvelope) {
+      return res.status(404).json({
+        success: false,
+        message: "Envelope not found",
+      });
+    }
+
     return res.status(204).send();
   } catch (error) {
     return next(error);
